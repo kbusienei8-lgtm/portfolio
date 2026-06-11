@@ -1116,7 +1116,9 @@
     </div>
   </div>
   <div>
-    <form class="contact-form" id="contactForm">
+    <form class="contact-form" id="contactForm" name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+      <input type="hidden" name="form-name" value="contact">
+      <p style="display:none"><label>Don't fill this out: <input name="bot-field"></label></p>
       <div class="form-row">
         <div class="form-group">
           <label class="form-label" for="cf-name">Name</label>
@@ -1177,15 +1179,35 @@
     });
   });
 
-  // Contact form — success state
-  document.getElementById('contactForm').addEventListener('submit', function(e) {
+  // Contact form — Netlify Forms AJAX submission
+  document.getElementById('contactForm').addEventListener('submit', async function(e) {
     e.preventDefault();
     const name = document.getElementById('cf-name').value.trim();
     const email = document.getElementById('cf-email').value.trim();
     const message = document.getElementById('cf-message').value.trim();
     if (!name || !email || !message) return;
-    this.style.display = 'none';
-    document.getElementById('formSuccess').style.display = 'block';
+    const btn = this.querySelector('.form-submit');
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    try {
+      const res = await fetch('/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(new FormData(this)).toString(),
+      });
+      if (res.ok) {
+        this.style.display = 'none';
+        document.getElementById('formSuccess').style.display = 'block';
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'Send Message →';
+        alert('Something went wrong. Please try again or reach out via LinkedIn.');
+      }
+    } catch {
+      btn.disabled = false;
+      btn.textContent = 'Send Message →';
+      alert('Something went wrong. Please try again or reach out via LinkedIn.');
+    }
   });
 </script>
 </body>
